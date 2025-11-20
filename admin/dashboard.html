@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard | DevRoom Admin</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <div class="sidebar-title">DR</div>
+      <ul>
+        <li class="active"><a href="dashboard.html" class="btn-side"><i class="fa-solid fa-house"></i> Dashboard</a></li>
+        <li><a href="manage-users.html" class="btn-side"><i class="fa-solid fa-users"></i> Manage Users</a></li>
+        <li><a href="sessions.html" class="btn-side"><i class="fa-solid fa-code"></i> Sessions</a></li>
+        <li><a href="chat-logs.html" class="btn-side"><i class="fa-solid fa-comments"></i> Chat Logs</a></li>
+      </ul>
+
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+        <button class="btn-side" id="updateBtn"><i class="fa-solid fa-rotate"></i> Update System</button>
+        <button class="btn-side" id="backupBtn"><i class="fa-solid fa-database"></i> Create Backup</button>
+        <button class="btn-side" id="feedbackBtn"><i class="fa-solid fa-paper-plane"></i> Send Feedback</button>
+        <a class="btn-side" href="login.html"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+      </div>
+    </aside>
+
+    <main class="dashboard-main">
+      <header class="dashboard-header">
+        <h1>Welcome, Sania</h1>
+        <p class="subtitle">Manage the platform from here</p>
+      </header>
+
+      <section class="cards">
+        <div class="card">
+          <i class="fa-solid fa-users"></i>
+          <h3>Total Users</h3>
+          <p id="userCount">—</p>
+        </div>
+        <div class="card">
+          <i class="fa-solid fa-code"></i>
+          <h3>Active Sessions</h3>
+          <p id="sessionCount">—</p>
+        </div>
+        <div class="card">
+          <i class="fa-solid fa-comments"></i>
+          <h3>Messages</h3>
+          <p id="messageCount">—</p>
+        </div>
+      </section>
+
+      <section class="table-section">
+        <h2>Recent Activity</h2>
+        <table>
+          <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Last Active</th></tr></thead>
+          <tbody id="recentUsers"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/feedback.js"></script>
+  <script src="../js/manage-users.js"></script>
+  <script>
+    async function fetchStats(){
+      try {
+        const r = await fetch('http://localhost:5000/api/stats');
+        const data = await r.json();
+        document.getElementById('userCount').textContent = data.users;
+        document.getElementById('sessionCount').textContent = data.sessions;
+        document.getElementById('messageCount').textContent = data.chats;
+      } catch (e) {
+        console.error('stats fetch err', e);
+      }
+    }
+
+    async function loadRecentUsers(){
+      try {
+        const r = await fetch('http://localhost:5000/api/users');
+        const users = await r.json();
+        const tbody = document.getElementById('recentUsers');
+        tbody.innerHTML = '';
+        users.slice(0,8).forEach(u => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${u.username}</td><td>${u.email||'-'}</td><td>${u.blocked?'<span class="status-offline">Blocked</span>':'<span class="status-online">Active</span>'}</td><td>${u.lastActive?new Date(u.lastActive).toLocaleString():'-'}</td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (e) { console.error(e); }
+    }
+
+    fetchStats();
+    loadRecentUsers();
+    setInterval(fetchStats, 5000);
+  </script>
+</body>
+</html>
